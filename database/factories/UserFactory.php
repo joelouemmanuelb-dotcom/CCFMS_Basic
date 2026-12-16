@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\StaffRole;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -25,10 +26,14 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
+            'employee_id' => fake()->unique()->numerify('TEST-######'),
             'name' => fake()->name(),
+            'username' => fake()->unique()->userName(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
+            'role' => StaffRole::Cr,
+            'is_active' => true,
             'remember_token' => Str::random(10),
         ];
     }
@@ -42,4 +47,5 @@ class UserFactory extends Factory
             'email_verified_at' => null,
         ]);
     }
+
 }

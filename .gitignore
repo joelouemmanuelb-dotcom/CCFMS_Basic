@@ -25,3 +25,9 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+# Local database backups
+/backups/
+
+# Environment files
+.env.*
+!.env.example
