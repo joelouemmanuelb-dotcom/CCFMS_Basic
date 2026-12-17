@@ -12,6 +12,9 @@ use App\Http\Controllers\AdminMessageController;
 use App\Http\Controllers\AdminAccountChangeRequestController;
 use App\Http\Controllers\CustomerRelationsPermissionController;
 use App\Http\Controllers\SystemHistoryController;
+use App\Http\Controllers\ConversationOversightController;
+use App\Http\Controllers\PrivateChatController;
+use App\Http\Controllers\CommunicationsController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -54,6 +57,33 @@ Route::middleware(['auth', 'can:access-admin-messaging'])->prefix('admin-message
     Route::get('/{adminMessage}', [AdminMessageController::class, 'show'])->name('show');
     Route::post('/{adminMessage}/acknowledge', [AdminMessageController::class, 'acknowledge'])->name('acknowledge');
     Route::patch('/{adminMessage}/archive', [AdminMessageController::class, 'archive'])->name('archive');
+});
+
+Route::middleware(['auth', 'can:private-chat-oversight'])->prefix('private-chat-oversight')->name('private-chat-oversight.')->group(function () {
+    Route::get('/', [ConversationOversightController::class, 'index'])->name('index');
+    Route::post('/{conversation}/review', [ConversationOversightController::class, 'show'])->name('show');
+    Route::patch('/{conversation}/archive', [ConversationOversightController::class, 'archive'])->name('archive');
+    Route::patch('/{conversation}/restrict', [ConversationOversightController::class, 'restrict'])->name('restrict');
+});
+
+Route::middleware('auth')->prefix('private-chat')->name('private-chat.')->group(function () {
+    Route::get('/', [PrivateChatController::class, 'index'])->name('index');
+    Route::post('/start', [PrivateChatController::class, 'start'])->name('start');
+    Route::get('/{conversation}', [PrivateChatController::class, 'show'])->name('show');
+    Route::post('/{conversation}/messages', [PrivateChatController::class, 'send'])->name('send');
+});
+
+Route::middleware('auth')->prefix('communications')->name('communications.')->group(function () {
+    Route::get('/',[CommunicationsController::class,'index'])->name('index');
+    Route::get('/history',[CommunicationsController::class,'history'])->name('history');
+    Route::get('/history/notifications/{notification}',[CommunicationsController::class,'historyNotification'])->name('history.notifications.show');
+    Route::get('/history/{message}',[CommunicationsController::class,'historyShow'])->name('history.show');
+    Route::get('/create',[CommunicationsController::class,'create'])->middleware('can:send-any-communication')->name('create');
+    Route::post('/',[CommunicationsController::class,'store'])->middleware('can:send-any-communication')->name('store');
+    Route::get('/notifications/{notification}',[CommunicationsController::class,'notification'])->name('notification');
+    Route::get('/sent/{message}',[CommunicationsController::class,'sent'])->name('sent');
+    Route::get('/{message}',[CommunicationsController::class,'show'])->name('show');
+    Route::post('/{message}/acknowledge',[CommunicationsController::class,'acknowledge'])->name('acknowledge');
 });
 
 Route::get('/pending-events', [PendingEventsController::class, 'index'])

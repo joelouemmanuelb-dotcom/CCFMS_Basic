@@ -42,6 +42,11 @@ class SystemHistoryWriter
         'message.archived' => 'messaging',
         'permission.granted' => 'cr_permissions',
         'permission.revoked' => 'cr_permissions',
+        'conversation.deactivation_archived' => 'messaging',
+        'communications.published' => 'communications',
+        'communications.recipient_assigned' => 'communications',
+        'communications.acknowledged' => 'communications',
+        'communications.archived' => 'communications',
     ];
 
     private const DETAIL_FIELDS = [
@@ -70,6 +75,11 @@ class SystemHistoryWriter
         'message.archived' => ['message_id'],
         'permission.granted' => ['grant_id', 'scope'],
         'permission.revoked' => ['grant_id', 'scope'],
+        'conversation.deactivation_archived' => ['conversation_count', 'reason'],
+        'communications.published' => ['category','recipient_count'],
+        'communications.recipient_assigned' => ['message_id'],
+        'communications.acknowledged' => ['message_id'],
+        'communications.archived' => ['message_id','category'],
     ];
 
     private const SAFE_USER_CHANGE_FIELDS = ['employee_id', 'name', 'username', 'email'];

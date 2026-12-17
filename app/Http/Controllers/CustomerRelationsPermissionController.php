@@ -22,6 +22,8 @@ class CustomerRelationsPermissionController extends Controller
         'review_history' => 'Review history',
         'customer_communication' => 'Customer communication',
         'department_events' => 'CR department events',
+        'communications_send' => 'Send announcements and memos',
+        'warnings_send' => 'Issue warnings',
     ];
 
     public function index(Request $request, User $user): View
@@ -29,7 +31,7 @@ class CustomerRelationsPermissionController extends Controller
         abort_unless($request->user()->can('manage-customer-relations-permissions', $user), 403);
         $grants = CustomerRelationsPermissionGrant::query()->where('user_id', $user->id)->with(['grantor:id,name', 'revoker:id,name'])->latest('granted_at')->paginate(30);
         $department = Department::customerRelations();
-        $canGrant = $user->is_active && $user->role === StaffRole::DepartmentStaff && $department !== null && (int) $user->department_id === (int) $department->id;
+        $canGrant = $user->is_active && in_array($user->role, [StaffRole::DepartmentStaff, StaffRole::Cr], true) && $department !== null && (int) $user->department_id === (int) $department->id;
 
         return view('customer-relations.permissions', ['staff' => $user, 'grants' => $grants, 'scopes' => self::SCOPES, 'canGrant' => $canGrant]);
     }
@@ -40,12 +42,12 @@ class CustomerRelationsPermissionController extends Controller
         $data = $request->validate(['scope' => ['required', Rule::in(array_keys(self::SCOPES))], 'reason' => ['required', 'string', 'min:10', 'max:5000']]);
         $department = Department::customerRelations();
         abort_unless($department?->is_active, 409, 'Customer Relations department is unavailable.');
-        abort_unless($user->is_active && $user->role === StaffRole::DepartmentStaff && (int) $user->department_id === (int) $department->id, 403);
+        abort_unless($user->is_active && in_array($user->role,[StaffRole::DepartmentStaff,StaffRole::Cr],true) && (int) $user->department_id === (int) $department->id, 403);
 
         DB::transaction(function () use ($request, $user, $data, $department): void {
             $target = User::query()->lockForUpdate()->findOrFail($user->id);
             abort_unless($request->user()->can('manage-customer-relations-permissions', $target), 403);
-            abort_unless($target->is_active && $target->role === StaffRole::DepartmentStaff && (int) $target->department_id === (int) $department->id, 403);
+            abort_unless($target->is_active && in_array($target->role,[StaffRole::DepartmentStaff,StaffRole::Cr],true) && (int) $target->department_id === (int) $department->id, 403);
             abort_if(CustomerRelationsPermissionGrant::query()->where('user_id', $target->id)->where('department_id', $department->id)->where('scope', $data['scope'])->where('status', 'active')->exists(), 409, 'This permission is already active.');
             $grant = CustomerRelationsPermissionGrant::create([
                 'user_id' => $target->id, 'department_id' => $department->id, 'scope' => $data['scope'],

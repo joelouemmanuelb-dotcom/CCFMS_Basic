@@ -26,6 +26,11 @@
             <nav aria-label="Staff administration navigation" class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-4 py-3">
                 <a href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif class="rounded-lg px-3 py-2 text-sm font-medium transition {{ request()->routeIs('dashboard') ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950' }}">Dashboard</a>
                 <a href="{{ route('profile.show') }}" @if(request()->routeIs('profile.*')) aria-current="page" @endif class="rounded-lg px-3 py-2 text-sm font-medium transition {{ request()->routeIs('profile.*') ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950' }}">Profile</a>
+                @if(auth()->user()->is_active)
+                    <a href="{{ route('private-chat.index') }}" @if(request()->routeIs('private-chat.*')) aria-current="page" @endif class="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition {{ request()->routeIs('private-chat.*') ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950' }}"><span>Private Chats</span><span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{{ app(\App\Services\PrivateChatService::class)->unreadCount(auth()->user()) }}</span></a>
+                @endif
+                @if(auth()->user()->is_active)<a href="{{ route('communications.index') }}" @if(request()->routeIs('communications.*')) aria-current="page" @endif class="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition {{ request()->routeIs('communications.*') ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950' }}"><span>Communications</span><span class="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{{ app(\App\Services\SystemNotificationService::class)->activeUnreadCount(auth()->user()) }}</span></a>@endif
+                @can('private-chat-oversight')<a href="{{ route('private-chat-oversight.index') }}" @if(request()->routeIs('private-chat-oversight.*')) aria-current="page" @endif class="rounded-lg px-3 py-2 text-sm font-medium transition {{ request()->routeIs('private-chat-oversight.*') ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950' }}">Chat Oversight</a>@endcan
                 @can('view-system-history')
                     <a href="{{ route('system-history.index') }}" @if(request()->routeIs('system-history.*')) aria-current="page" @endif class="rounded-lg px-3 py-2 text-sm font-medium transition {{ request()->routeIs('system-history.*') ? 'bg-blue-50 text-blue-800' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950' }}">Unified System History</a>
                 @endcan
@@ -78,6 +83,7 @@
                 </div>
             </header>
             <div data-page-content>
+                @if(auth()->user()->is_active)<div class="mx-auto mb-4 flex max-w-7xl justify-end"><a href="{{ route('communications.index') }}#system-notifications" aria-label="System notifications, {{ app(\App\Services\SystemNotificationService::class)->activeUnreadCount(auth()->user()) }} unread" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-sm font-medium shadow-sm hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900"><span aria-hidden="true">♧</span><span>Notifications</span><span class="rounded-full bg-blue-700 px-2 py-0.5 text-xs text-white">{{ app(\App\Services\SystemNotificationService::class)->activeUnreadCount(auth()->user()) }}</span></a></div>@endif
                 @if(session('status'))
                     <div role="status" class="mx-auto mb-6 max-w-7xl rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{{ session('status') }}</div>
                 @endif
@@ -91,5 +97,6 @@
             </div>
         </main>
     </div>
+@stack('scripts')
 </body>
 </html>

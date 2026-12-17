@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Enums\StaffRole;
 use App\Models\Department;
 use App\Models\CustomerRelationsPermissionGrant;
+use App\Models\Conversation;
+use App\Services\SystemHistoryWriter;
 use App\Models\StaffGovernanceAudit;
 use App\Models\StaffGovernanceRequest;
 use App\Models\User;
@@ -206,6 +208,21 @@ class StaffGovernanceController extends Controller
             $before = $this->safe($user);
             $user->is_active = ! $user->is_active;
             $user->save();
+            if (! $user->is_active && Schema::hasTable('conversations')) {
+                $archivedCount = Conversation::query()->where(fn ($query) => $query->where('participant_one_id', $user->id)->orWhere('participant_two_id', $user->id))
+                    ->where('is_archived', false)->count();
+                Conversation::query()->where(fn ($query) => $query->where('participant_one_id', $user->id)->orWhere('participant_two_id', $user->id))
+                    ->where('is_archived', false)->update([
+                        'is_archived' => true, 'is_restricted' => true, 'state_actor_id' => $request->user()->id,
+                        'state_reason' => 'Archived because a conversation participant account was deactivated.',
+                        'state_changed_at' => now('UTC'), 'updated_at' => now('UTC'),
+                    ]);
+                if ($archivedCount > 0) {
+                    app(SystemHistoryWriter::class)->record('conversation.deactivation_archived', $request->user(), $user,
+                        details: ['conversation_count' => $archivedCount, 'reason' => 'Conversations archived because a participant account was deactivated.'],
+                        source: $user, deduplicationKey: 'conversation-deactivation:'.$user->id.':'.$user->updated_at->timestamp);
+                }
+            }
             if (! $user->is_active && Schema::hasTable('customer_relations_permission_grants')) {
                 CustomerRelationsPermissionGrant::query()->where('user_id', $user->id)->where('status', 'active')->update([
                     'status' => 'revoked', 'revoked_by' => $request->user()->id,

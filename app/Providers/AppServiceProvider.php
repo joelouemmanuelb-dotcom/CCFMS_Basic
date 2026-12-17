@@ -37,7 +37,7 @@ class AppServiceProvider extends ServiceProvider
                 return false;
             }
 
-            if (in_array($ability, ['manage-customer-relations-permissions', 'access-cr-scope', 'access-cr-review_queue', 'access-cr-completion_reviews', 'access-cr-resolution_reports', 'access-cr-review_history', 'access-cr-customer_communication', 'access-cr-department_events', 'submit-admin-account-change-requests', 'review-admin-account-change-requests'], true)) {
+            if (in_array($ability, ['manage-customer-relations-permissions', 'access-cr-scope', 'access-cr-review_queue', 'access-cr-completion_reviews', 'access-cr-resolution_reports', 'access-cr-review_history', 'access-cr-customer_communication', 'access-cr-department_events', 'submit-admin-account-change-requests', 'review-admin-account-change-requests','send-communications'], true)) {
                 return null;
             }
 
@@ -77,12 +77,24 @@ class AppServiceProvider extends ServiceProvider
         }
         Gate::define('manage-customer-relations-permissions', function (User $actor, User $target): bool {
             $department = Department::customerRelations();
-            if (! $actor->is_active || $actor->is($target) || $target->role !== StaffRole::DepartmentStaff || ! $department) return false;
+            if (! $actor->is_active || $actor->is($target) || ! in_array($target->role,[StaffRole::DepartmentStaff,StaffRole::Cr],true) || ! $department) return false;
             if ($actor->role === StaffRole::SuperAdmin) return true;
             return $target->is_active && (int) $target->department_id === (int) $department->id
                 && $actor->role === StaffRole::Admin && (int) $actor->department_id === (int) $department->id;
         });
         Gate::define('access-admin-messaging', fn (User $user): bool => $user->is_active && in_array($user->role, [StaffRole::SuperAdmin, StaffRole::Admin], true));
+        Gate::define('private-chat-oversight', fn (User $user): bool => $user->is_active && $user->role === StaffRole::SuperAdmin);
+        Gate::define('send-communications', function(User $user):bool {
+            if(!$user->is_active)return false;
+            if(in_array($user->role,[StaffRole::SuperAdmin,StaffRole::Admin],true))return true;
+            return Schema::hasTable('customer_relations_permission_grants') && CustomerRelationsPermissionGrant::query()->where('user_id',$user->id)->where('department_id',$user->department_id)->where('scope','communications_send')->where('status','active')->where(fn($q)=>$q->whereNull('expires_at')->orWhere('expires_at','>',now('UTC')))->exists();
+        });
+        Gate::define('send-warnings', function(User $user):bool {
+            if(!$user->is_active)return false;
+            if(in_array($user->role,[StaffRole::SuperAdmin,StaffRole::Admin],true))return true;
+            return Schema::hasTable('customer_relations_permission_grants') && CustomerRelationsPermissionGrant::query()->where('user_id',$user->id)->where('department_id',$user->department_id)->where('scope','warnings_send')->where('status','active')->where(fn($q)=>$q->whereNull('expires_at')->orWhere('expires_at','>',now('UTC')))->exists();
+        });
+        Gate::define('send-any-communication', fn(User $user):bool=>$user->can('send-communications')||$user->can('send-warnings'));
         Gate::define('view-pending-events', fn (User $user): bool => $user->is_active && $user->role === StaffRole::SuperAdmin);
         Gate::define('manage-departments', fn (User $user): bool => $user->is_active && $user->role === StaffRole::SuperAdmin);
         Gate::define('manage-staff-identity', fn (User $user, User $target): bool => $user->is_active
