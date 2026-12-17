@@ -11,11 +11,16 @@
     @endif
 </head>
 <body class="h-screen overflow-hidden bg-[#f3f6fb] text-slate-900 antialiased">
-    <div class="flex h-screen min-h-0 flex-col lg:flex-row">
-        <aside class="flex max-h-[42vh] w-full shrink-0 flex-col border-b border-slate-200 bg-white text-slate-800 lg:h-screen lg:max-h-none lg:w-64 lg:border-b-0 lg:border-r">
-            <div class="border-b border-slate-100 px-6 py-6">
-                <p class="text-xs font-bold tracking-[0.18em] text-blue-700">CCFMS</p>
-                <h1 class="mt-1 text-lg font-semibold tracking-tight">{{ auth()->user()->role === \App\Enums\StaffRole::Cr ? 'Customer Relations' : (auth()->user()->role === \App\Enums\StaffRole::DepartmentStaff ? 'Department workspace' : 'Administration') }}</h1>
+    <div class="flex h-dvh min-h-0 flex-col overflow-hidden lg:flex-row">
+        <aside id="staff-navigation" inert aria-hidden="true" class="fixed inset-y-0 left-0 z-50 flex h-dvh max-h-dvh w-[min(20rem,calc(100vw-3rem))] -translate-x-full flex-col overflow-y-auto overscroll-contain border-r border-slate-200 bg-white text-slate-800 shadow-xl transition-transform duration-200 ease-out lg:static lg:z-auto lg:h-dvh lg:max-h-none lg:w-64 lg:translate-x-0 lg:overflow-hidden lg:border-b-0 lg:border-r lg:shadow-none">
+            <div class="flex shrink-0 items-center justify-between border-b border-slate-100 px-6 py-5 lg:block lg:px-6 lg:py-6">
+                <div class="min-w-0">
+                    <p class="text-xs font-bold tracking-[0.18em] text-blue-700">CCFMS</p>
+                    <h1 class="mt-1 truncate text-lg font-semibold tracking-tight">{{ auth()->user()->role === \App\Enums\StaffRole::Cr ? 'Customer Relations' : (auth()->user()->role === \App\Enums\StaffRole::DepartmentStaff ? 'Department workspace' : 'Administration') }}</h1>
+                </div>
+                <button type="button" data-navigation-close aria-label="Close navigation menu" class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500 lg:hidden">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-5"><path stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></svg>
+                </button>
             </div>
 
             <nav aria-label="Staff administration navigation" class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-4 py-3">
@@ -60,17 +65,30 @@
             </div>
         </aside>
 
+        <button type="button" data-navigation-backdrop aria-label="Close navigation menu" class="fixed inset-0 z-40 hidden bg-slate-950/50 lg:hidden"></button>
+
         <main class="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
-            @if(session('status'))
-                <div role="status" class="mx-auto mb-6 max-w-7xl rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{{ session('status') }}</div>
-            @endif
-            @if($errors->any())
-                <div role="alert" class="mx-auto mb-6 max-w-7xl rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-                    <p class="font-semibold">Please review the highlighted fields.</p>
-                    <ul class="mt-2 list-inside list-disc space-y-1">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            <header class="mb-6 flex min-w-0 items-center gap-3 lg:hidden">
+                <button type="button" data-navigation-toggle aria-controls="staff-navigation" aria-expanded="false" aria-label="Open navigation menu" class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-5"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+                <div class="flex min-w-0 items-baseline gap-2">
+                    <span class="shrink-0 text-xs font-bold tracking-[0.14em] text-blue-700">CCFMS</span>
+                    <span class="truncate text-sm font-semibold text-slate-900">{{ auth()->user()->role === \App\Enums\StaffRole::Cr ? 'Customer Relations' : (auth()->user()->role === \App\Enums\StaffRole::DepartmentStaff ? 'Department workspace' : 'Administration') }}</span>
                 </div>
-            @endif
-            @yield('content')
+            </header>
+            <div data-page-content>
+                @if(session('status'))
+                    <div role="status" class="mx-auto mb-6 max-w-7xl rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">{{ session('status') }}</div>
+                @endif
+                @if($errors->any())
+                    <div role="alert" class="mx-auto mb-6 max-w-7xl rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                        <p class="font-semibold">Please review the highlighted fields.</p>
+                        <ul class="mt-2 list-inside list-disc space-y-1">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+                    </div>
+                @endif
+                @yield('content')
+            </div>
         </main>
     </div>
 </body>

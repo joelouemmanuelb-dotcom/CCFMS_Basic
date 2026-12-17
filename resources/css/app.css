@@ -51,3 +51,6 @@
 .dark [class~="border-amber-200"], .dark [class~="border-amber-300"] { border-color: #695b37 !important; }
 .dark [class~="border-rose-200"], .dark [class~="border-red-200"] { border-color: #69404a !important; }
 .dark [class~="border-blue-200"], .dark [class~="border-indigo-200"] { border-color: #3b5270 !important; }
+
+body.mobile-nav-open main { overflow: hidden !important; }
+body.mobile-nav-open [data-navigation-toggle] { position: fixed; top: .75rem; right: .75rem; z-index: 60; }
