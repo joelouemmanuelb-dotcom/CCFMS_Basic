@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Staff Login - {{ config('app.name') }}</title>
+    <script>try { if (localStorage.getItem('ccfms-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (_) {}</script>
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     @endif
@@ -11,7 +12,7 @@
 <body class="min-h-screen bg-gray-100 text-gray-900">
     <main class="mx-auto flex min-h-screen max-w-md items-center px-6">
         <section class="w-full rounded-xl bg-white p-8 shadow-sm">
-            <h1 class="mb-6 text-2xl font-semibold">Staff Login</h1>
+            <div class="mb-6 flex items-center justify-between gap-4"><h1 class="text-2xl font-semibold">Staff Login</h1><button type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme" class="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"><span data-theme-label>Light mode</span></button></div>
 
             <form method="POST" action="{{ route('login.store') }}" class="space-y-5">
                 @csrf

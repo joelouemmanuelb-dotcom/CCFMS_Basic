@@ -1,4 +1,23 @@
 //
+const themeButtons = document.querySelectorAll('[data-theme-toggle]');
+const updateThemeControls = () => {
+    const dark = document.documentElement.classList.contains('dark');
+    themeButtons.forEach((button) => {
+        button.setAttribute('aria-pressed', String(dark));
+        button.setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} theme`);
+        const label = button.querySelector('[data-theme-label]');
+        if (label) label.textContent = dark ? 'Dark mode' : 'Light mode';
+    });
+};
+
+updateThemeControls();
+themeButtons.forEach((button) => button.addEventListener('click', () => {
+    const dark = !document.documentElement.classList.contains('dark');
+    document.documentElement.classList.toggle('dark', dark);
+    try { localStorage.setItem('ccfms-theme', dark ? 'dark' : 'light'); } catch (_) { /* Theme still works for this page. */ }
+    updateThemeControls();
+}));
+
 document.querySelectorAll('[data-department-role]').forEach((roleSelect) => {
     const form = roleSelect.closest('form');
     const field = form?.querySelector('[data-department-field]');

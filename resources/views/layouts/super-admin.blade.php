@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') · {{ config('app.name') }}</title>
+    <script>try { if (localStorage.getItem('ccfms-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (_) {}</script>
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     @endif
@@ -49,6 +50,7 @@
             </nav>
 
             <div class="mt-auto border-t border-slate-100 px-5 py-5">
+                <button type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme" class="mb-4 flex w-full items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-left text-sm font-medium text-slate-600 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"><span>Appearance</span><span data-theme-label>Light mode</span></button>
                 <p class="truncate text-sm font-semibold text-slate-900">{{ auth()->user()->name }}</p>
                 <p class="mt-1 truncate text-xs text-slate-500">{{ auth()->user()->username }} · {{ str(auth()->user()->role->value)->replace('_', ' ')->title() }}</p>
                 <form method="POST" action="{{ route('logout') }}" class="mt-4">

@@ -13,3 +13,41 @@
     body { background-color: var(--color-canvas); font-family: var(--font-sans); }
     :focus-visible { outline: 3px solid rgb(59 130 246 / 55%); outline-offset: 2px; }
 }
+
+/* The application uses a fixed light palette in its Blade utilities. Keep that
+   palette untouched in light mode, and remap its neutral surfaces in dark mode. */
+.dark { color-scheme: dark; --color-canvas: #17212f; }
+.dark body { background-color: #17212f !important; color: #e2e8f0; }
+.dark [class~="bg-white"], .dark [class~="bg-gray-50"], .dark [class~="bg-slate-50"],
+.dark [class~="bg-slate-100"], .dark [class~="bg-gray-100"], .dark [class~="bg-slate-50/70"] { background-color: #202c3b !important; }
+.dark [class~="bg-slate-50/70"] { background-color: rgb(32 44 59 / 80%) !important; }
+.dark [class~="bg-slate-200"], .dark [class~="bg-gray-200"] { background-color: #334155 !important; }
+.dark [class~="text-slate-950"], .dark [class~="text-slate-900"], .dark [class~="text-gray-900"] { color: #f1f5f9 !important; }
+.dark [class~="text-slate-800"], .dark [class~="text-slate-700"], .dark [class~="text-gray-800"], .dark [class~="text-gray-700"] { color: #d5deea !important; }
+.dark [class~="text-slate-600"], .dark [class~="text-gray-600"] { color: #b5c1d1 !important; }
+.dark [class~="text-slate-500"], .dark [class~="text-gray-500"] { color: #9aa9bc !important; }
+.dark [class~="border-slate-100"], .dark [class~="border-slate-200"], .dark [class~="border-gray-200"] { border-color: #344255 !important; }
+.dark [class~="border-slate-300"], .dark [class~="border-gray-300"] { border-color: #46566b !important; }
+.dark [class~="divide-slate-100"] > :not([hidden]) ~ :not([hidden]) { border-color: #344255 !important; }
+.dark [class~="hover:bg-slate-50"]:hover, .dark [class~="hover:bg-slate-50/70"]:hover,
+.dark [class~="hover:bg-slate-100"]:hover, .dark [class~="hover:bg-gray-50"]:hover { background-color: #2b394b !important; }
+.dark thead[class~="bg-slate-50"] { background-color: #253244 !important; }
+.dark input:not([type="checkbox"]):not([type="radio"]), .dark select, .dark textarea {
+    background-color: #1b2736; color: #e2e8f0; border-color: #46566b;
+}
+.dark input::placeholder, .dark textarea::placeholder { color: #8b9bb0; }
+.dark option { background-color: #202c3b; color: #e2e8f0; }
+.dark :disabled { opacity: .65; }
+.dark [class~="bg-blue-50"], .dark [class~="bg-blue-100"], .dark [class~="bg-indigo-50"], .dark [class~="bg-indigo-50/50"] { background-color: #25364b !important; }
+.dark [class~="bg-emerald-50"], .dark [class~="bg-green-50"] { background-color: #203a36 !important; }
+.dark [class~="bg-amber-50"], .dark [class~="bg-yellow-50"] { background-color: #3b3425 !important; }
+.dark [class~="bg-rose-50"], .dark [class~="bg-red-50"] { background-color: #3d2c34 !important; }
+.dark [class~="text-blue-700"], .dark [class~="text-blue-800"], .dark [class~="text-indigo-700"], .dark [class~="text-indigo-800"] { color: #9dbfff !important; }
+.dark [class~="hover:text-blue-900"]:hover, .dark [class~="hover:text-indigo-900"]:hover { color: #c1d4ff !important; }
+.dark [class~="text-emerald-700"], .dark [class~="text-emerald-800"], .dark [class~="text-green-700"] { color: #7ed9b4 !important; }
+.dark [class~="text-amber-700"], .dark [class~="text-amber-800"], .dark [class~="text-amber-900"], .dark [class~="text-yellow-700"] { color: #f1cd79 !important; }
+.dark [class~="text-rose-700"], .dark [class~="text-rose-800"], .dark [class~="text-red-700"], .dark [class~="text-red-800"] { color: #ffa3b3 !important; }
+.dark [class~="border-emerald-200"], .dark [class~="border-emerald-300"] { border-color: #356557 !important; }
+.dark [class~="border-amber-200"], .dark [class~="border-amber-300"] { border-color: #695b37 !important; }
+.dark [class~="border-rose-200"], .dark [class~="border-red-200"] { border-color: #69404a !important; }
+.dark [class~="border-blue-200"], .dark [class~="border-indigo-200"] { border-color: #3b5270 !important; }
