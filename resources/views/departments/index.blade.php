@@ -23,10 +23,11 @@
             <h3 id="create-department-heading" class="font-semibold text-slate-950">Add department</h3>
             <p class="mt-1 text-sm text-slate-500">New departments start active and can be assigned to staff.</p>
         </div>
-        <form method="post" action="{{ route('departments.store') }}" class="grid gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.6fr)_auto] sm:items-end sm:p-6">
+        <form id="department-create-form" method="post" action="{{ route('departments.store') }}" class="grid gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.6fr)_auto] sm:items-end sm:p-6">
             @csrf
+            <input type="hidden" name="duplicate_name_confirmation_token" value="" data-duplicate-name-confirmation-token>
             <label class="block text-sm font-medium text-slate-700">Department name
-                <input name="name" value="{{ old('name') }}" required maxlength="255" autocomplete="off" class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+                <input id="department-name" name="name" value="{{ old('name') }}" required maxlength="255" autocomplete="off" class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
             </label>
             <label class="block text-sm font-medium text-slate-700">Department code
                 <input name="code" value="{{ old('code') }}" required maxlength="50" autocomplete="off" class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm uppercase shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
@@ -34,6 +35,20 @@
             <x-ui.button>Create department</x-ui.button>
         </form>
     </x-ui.card>
+
+    @if (session('confirm_duplicate_department_name'))
+        <dialog data-duplicate-name-dialog aria-labelledby="duplicate-department-name-title" aria-describedby="duplicate-department-name-description" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl">
+            <div class="p-5 sm:p-6">
+                <h2 id="duplicate-department-name-title" class="text-xl font-bold tracking-tight text-slate-950">Department Name Already Exists</h2>
+                <p id="duplicate-department-name-description" class="mt-3 text-sm leading-6 text-slate-600">A department with this name already exists. Creating another department with the same name may cause confusion when identifying departments.</p>
+                <p class="mt-3 text-sm font-semibold text-slate-800">Are you sure you want to proceed?</p>
+                <div class="mt-6 flex flex-col-reverse justify-end gap-3 sm:flex-row">
+                    <x-ui.button type="button" variant="secondary" data-duplicate-name-cancel>Cancel</x-ui.button>
+                    <x-ui.button type="submit" form="department-create-form" data-duplicate-name-proceed data-confirmation-token="{{ session('duplicate_department_confirmation_token') }}">Proceed Anyway</x-ui.button>
+                </div>
+            </div>
+        </dialog>
+    @endif
 
     <x-ui.card class="overflow-hidden" aria-labelledby="department-list-heading">
         <div class="border-b border-slate-100 px-5 py-4 sm:px-6">

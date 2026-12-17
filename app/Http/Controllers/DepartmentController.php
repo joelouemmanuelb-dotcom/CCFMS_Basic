@@ -11,6 +11,8 @@ use Illuminate\View\View;
 
 class DepartmentController extends Controller
 {
+    private const DUPLICATE_NAME_CHALLENGE = 'departments.duplicate_name_confirmation';
+
     public function index(Request $request): View
     {
         $filters = $request->validate([
@@ -42,6 +44,41 @@ class DepartmentController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validatedDepartment($request);
+
+        $normalizedName = mb_strtolower(trim($data['name']));
+        $duplicateName = Department::query()->pluck('name')->contains(
+            fn (string $name): bool => mb_strtolower(trim($name)) === $normalizedName,
+        );
+
+        if ($duplicateName) {
+            $token = $request->input('duplicate_name_confirmation_token');
+            $challenge = $request->session()->get(self::DUPLICATE_NAME_CHALLENGE);
+            $confirmed = is_string($token)
+                && is_array($challenge)
+                && ($challenge['user_id'] ?? null) === $request->user()->getAuthIdentifier()
+                && ($challenge['expires_at'] ?? 0) >= now()->timestamp
+                && hash_equals((string) ($challenge['name_hash'] ?? ''), hash('sha256', $normalizedName))
+                && hash_equals((string) ($challenge['token_hash'] ?? ''), hash('sha256', $token));
+
+            if (! $confirmed) {
+                $confirmationToken = bin2hex(random_bytes(32));
+                $request->session()->put(self::DUPLICATE_NAME_CHALLENGE, [
+                    'user_id' => $request->user()->getAuthIdentifier(),
+                    'name_hash' => hash('sha256', $normalizedName),
+                    'token_hash' => hash('sha256', $confirmationToken),
+                    'expires_at' => now()->addMinutes(5)->timestamp,
+                ]);
+
+                return to_route('departments.index')
+                    ->withInput($request->except('duplicate_name_confirmation_token'))
+                    ->with('confirm_duplicate_department_name', true)
+                    ->with('duplicate_department_confirmation_token', $confirmationToken);
+            }
+
+            $request->session()->forget(self::DUPLICATE_NAME_CHALLENGE);
+        } else {
+            $request->session()->forget(self::DUPLICATE_NAME_CHALLENGE);
+        }
 
         DB::transaction(function () use ($request, $data): void {
             $department = Department::create($data + ['is_active' => true]);

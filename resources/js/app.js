@@ -73,6 +73,33 @@ if (navigation && navigationToggle && navigationBackdrop) {
     setNavigationOpen(false, { restoreFocus: false });
 }
 
+const departmentCreateForm = document.querySelector('#department-create-form');
+const duplicateNameDialog = document.querySelector('[data-duplicate-name-dialog]');
+const duplicateNameToken = departmentCreateForm?.querySelector('[data-duplicate-name-confirmation-token]');
+const duplicateNameProceed = document.querySelector('[data-duplicate-name-proceed]');
+const duplicateNameCancel = document.querySelector('[data-duplicate-name-cancel]');
+
+if (duplicateNameDialog) {
+    duplicateNameDialog.showModal();
+    duplicateNameCancel?.addEventListener('click', () => duplicateNameDialog.close());
+    duplicateNameDialog.addEventListener('close', () => document.querySelector('#department-name')?.focus());
+}
+
+duplicateNameProceed?.addEventListener('click', () => {
+    if (duplicateNameToken) duplicateNameToken.value = duplicateNameProceed.dataset.confirmationToken || '';
+});
+
+departmentCreateForm?.addEventListener('submit', (event) => {
+    if (departmentCreateForm.dataset.submitting === 'true') {
+        event.preventDefault();
+        return;
+    }
+
+    departmentCreateForm.dataset.submitting = 'true';
+    departmentCreateForm.querySelectorAll('button[type="submit"]').forEach((button) => { button.disabled = true; });
+    if (event.submitter instanceof HTMLButtonElement) event.submitter.disabled = true;
+});
+
 document.querySelectorAll('[data-department-role]').forEach((roleSelect) => {
     const form = roleSelect.closest('form');
     const field = form?.querySelector('[data-department-field]');
