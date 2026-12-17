@@ -57,7 +57,7 @@ if (navigation && navigationToggle && navigationBackdrop) {
             event.preventDefault();
             setNavigationOpen(false);
         } else if (event.key === 'Tab') {
-            const focusable = [...navigation.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'), navigationToggle];
+            const focusable = [...navigation.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')];
             const first = focusable[0];
             const last = focusable.at(-1);
             if (event.shiftKey && document.activeElement === first) {
