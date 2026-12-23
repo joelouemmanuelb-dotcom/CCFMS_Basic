@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('communications:archive-expired')->daily();
+Schedule::command('tickets:archive-expired')->hourly();
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

@@ -38,6 +38,10 @@ class SystemHistoryPresenter
             'message.archived' => 'Archived an Admin message',
             'permission.granted' => 'Granted Customer Relations scope: '.Str::headline((string) ($details['scope'] ?? 'unknown')),
             'permission.revoked' => 'Revoked Customer Relations scope: '.Str::headline((string) ($details['scope'] ?? 'unknown')),
+            'ticket.customer_submitted' => 'Customer submitted a ticket',
+            'ticket.staff_encoded' => 'Staff recorded a customer ticket',
+            'ticket.access_link_issued' => 'Customer ticket access link issued or replaced',
+            'ticket.classification_changed' => 'Changed ticket classification',
             default => 'Recorded a system event',
         };
     }
@@ -47,7 +51,23 @@ class SystemHistoryPresenter
         $details = $event->details ?? [];
         $items = [];
 
-        if ($event->event_type === 'department.updated') {
+        if (in_array($event->event_type, ['ticket.customer_submitted', 'ticket.staff_encoded'], true)) {
+            foreach (['category' => 'Category', 'priority' => 'Priority', 'intake_source' => 'Intake source'] as $field => $label) {
+                if (isset($details[$field])) {
+                    $items[] = [$label, Str::headline((string) $details[$field])];
+                }
+            }
+        } elseif ($event->event_type === 'ticket.access_link_issued') {
+            if (isset($details['access_link_action'])) {
+                $items[] = ['Access link action', Str::headline((string) $details['access_link_action'])];
+            }
+        } elseif ($event->event_type === 'ticket.classification_changed') {
+            foreach (['previous_category' => 'Previous category', 'new_category' => 'New category', 'previous_subcategory' => 'Previous subcategory', 'new_subcategory' => 'New subcategory'] as $field => $label) {
+                if (array_key_exists($field, $details)) {
+                    $items[] = [$label, (string) ($details[$field] ?? 'None')];
+                }
+            }
+        } elseif ($event->event_type === 'department.updated') {
             foreach (['name' => 'Name', 'code' => 'Code', 'is_active' => 'Status'] as $field => $label) {
                 if (array_key_exists($field, $details['before'] ?? []) || array_key_exists($field, $details['after'] ?? [])) {
                     $items[] = [$label, $this->displayValue($details['before'][$field] ?? null).' → '.$this->displayValue($details['after'][$field] ?? null)];

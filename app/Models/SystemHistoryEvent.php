@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Enums\StaffRole;
-use App\Models\Department;
+use App\Services\TicketAuthorization;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -68,26 +68,47 @@ class SystemHistoryEvent extends Model
                 return $query->whereRaw('1 = 0');
             }
 
-            return $query->where('department_id', $department->id)
-                ->where(function (Builder $query): void {
-                    $query->whereIn('event_domain', ['department', 'cr_permissions'])
-                        ->orWhere('event_type', 'staff.department_changed');
+            $canViewOrganizationTickets = app(TicketAuthorization::class)->canViewOrganizationTicketHistory($viewer);
+
+            return $query->where(function (Builder $query) use ($department, $canViewOrganizationTickets): void {
+                $query->where(function (Builder $departmentQuery) use ($department): void {
+                    $departmentQuery->where('department_id', $department->id)
+                        ->where(function (Builder $domainQuery): void {
+                            $domainQuery->whereIn('event_domain', ['department', 'cr_permissions'])
+                                ->orWhere('event_type', 'staff.department_changed');
+                        });
                 });
+
+                if ($canViewOrganizationTickets) {
+                    $query->orWhere('event_domain', 'tickets');
+                }
+            });
         }
 
         if ($viewer->role === StaffRole::DepartmentStaff && $viewer->department_id !== null) {
             $domains = ['department'];
             $customerRelations = Department::customerRelations();
-            if ($customerRelations && (int) $viewer->department_id === (int) $customerRelations->id
-                && $viewer->can('access-cr-department_events')) {
+            $isCrDepartmentStaff = $customerRelations && (int) $viewer->department_id === (int) $customerRelations->id;
+            if ($isCrDepartmentStaff && $viewer->can('access-cr-department_events')) {
                 $domains[] = 'cr_permissions';
             }
 
-            return $query->where('department_id', $viewer->department_id)
-                ->where(function (Builder $query) use ($domains): void {
-                    $query->whereIn('event_domain', $domains)
-                        ->orWhere('event_type', 'staff.department_changed');
+            $canViewOrganizationTickets = $isCrDepartmentStaff
+                && app(TicketAuthorization::class)->canViewOrganizationTicketHistory($viewer);
+
+            return $query->where(function (Builder $query) use ($domains, $viewer, $canViewOrganizationTickets): void {
+                $query->where(function (Builder $departmentQuery) use ($domains, $viewer): void {
+                    $departmentQuery->where('department_id', $viewer->department_id)
+                        ->where(function (Builder $domainQuery) use ($domains): void {
+                            $domainQuery->whereIn('event_domain', $domains)
+                                ->orWhere('event_type', 'staff.department_changed');
+                        });
                 });
+
+                if ($canViewOrganizationTickets) {
+                    $query->orWhere('event_domain', 'tickets');
+                }
+            });
         }
 
         return $query->whereRaw('1 = 0');

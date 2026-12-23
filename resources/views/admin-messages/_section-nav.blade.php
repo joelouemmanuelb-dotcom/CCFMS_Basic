@@ -1,0 +1,6 @@
+<nav aria-label="Administrative Messages sections" class="flex flex-wrap gap-2 text-sm">
+    @php($adminInboxActive = request()->routeIs('admin-messages.inbox', 'admin-messages.show', 'admin-messages.archive', 'admin-messages.acknowledge'))
+    <a href="{{ route('admin-messages.inbox') }}" @if($adminInboxActive) aria-current="page" @endif @class(['rounded-lg px-3 py-2 font-semibold', 'bg-blue-50 text-blue-800' => $adminInboxActive, 'text-slate-600 hover:bg-slate-50' => ! $adminInboxActive])>Inbox</a>
+    <a href="{{ route('admin-messages.sent') }}" @if(request()->routeIs('admin-messages.sent')) aria-current="page" @endif @class(['rounded-lg px-3 py-2 font-semibold', 'bg-blue-50 text-blue-800' => request()->routeIs('admin-messages.sent'), 'text-slate-600 hover:bg-slate-50' => ! request()->routeIs('admin-messages.sent')])>Sent</a>
+    <a href="{{ route('admin-messages.create') }}" @if(request()->routeIs('admin-messages.create', 'admin-messages.store')) aria-current="page" @endif @class(['rounded-lg px-3 py-2 font-semibold', 'bg-blue-50 text-blue-800' => request()->routeIs('admin-messages.create', 'admin-messages.store'), 'text-slate-600 hover:bg-slate-50' => ! request()->routeIs('admin-messages.create', 'admin-messages.store')])>Compose</a>
+</nav>

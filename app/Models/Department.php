@@ -20,6 +20,16 @@ class Department extends Model
         return $this->hasMany(User::class);
     }
 
+    public function customerSelectedTickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class, 'customer_selected_department_id');
+    }
+
+    public function assignedTickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class, 'assigned_department_id');
+    }
+
     public static function availableForStaffAssignment(): Builder
     {
         return static::query()

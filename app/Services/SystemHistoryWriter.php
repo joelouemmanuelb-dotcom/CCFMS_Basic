@@ -2,10 +2,14 @@
 
 namespace App\Services;
 
-use App\Models\AdminAccountChangeRequest;
+use App\Enums\TicketActorType;
+use App\Enums\TicketEventType;
+use App\Enums\TicketIntakeSource;
 use App\Models\Department;
 use App\Models\StaffGovernanceAudit;
 use App\Models\SystemHistoryEvent;
+use App\Models\TicketAccessToken;
+use App\Models\TicketEvent;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -47,6 +51,21 @@ class SystemHistoryWriter
         'communications.recipient_assigned' => 'communications',
         'communications.acknowledged' => 'communications',
         'communications.archived' => 'communications',
+        'ticket.customer_submitted' => 'tickets',
+        'ticket.staff_encoded' => 'tickets',
+        'ticket.access_link_issued' => 'tickets',
+        'ticket.status_changed' => 'tickets',
+        'ticket.reopened' => 'tickets',
+        'ticket.assignment_changed' => 'tickets',
+        'ticket.department_changed' => 'tickets',
+        'ticket.priority_changed' => 'tickets',
+        'ticket.classification_changed' => 'tickets',
+        'ticket.department_transfer_completed' => 'tickets',
+        'ticket.follow_up_created' => 'tickets',
+        'ticket.resolution_report_submitted' => 'tickets',
+        'ticket.resolution_report_revised' => 'tickets',
+        'ticket.resolution_evidence_uploaded' => 'tickets',
+        'ticket.resolution_verification_decided' => 'tickets',
     ];
 
     private const DETAIL_FIELDS = [
@@ -76,13 +95,29 @@ class SystemHistoryWriter
         'permission.granted' => ['grant_id', 'scope'],
         'permission.revoked' => ['grant_id', 'scope'],
         'conversation.deactivation_archived' => ['conversation_count', 'reason'],
-        'communications.published' => ['category','recipient_count'],
+        'communications.published' => ['category', 'recipient_count'],
         'communications.recipient_assigned' => ['message_id'],
         'communications.acknowledged' => ['message_id'],
-        'communications.archived' => ['message_id','category'],
+        'communications.archived' => ['message_id', 'category'],
+        'ticket.customer_submitted' => ['ticket_id', 'category', 'priority', 'intake_source'],
+        'ticket.staff_encoded' => ['ticket_id', 'category', 'priority', 'intake_source'],
+        'ticket.access_link_issued' => ['ticket_id', 'access_link_action'],
+        'ticket.status_changed' => ['ticket_id', 'previous_status', 'new_status'],
+        'ticket.reopened' => ['ticket_id', 'previous_status', 'new_status'],
+        'ticket.assignment_changed' => ['ticket_id', 'previous_staff_id', 'new_staff_id', 'previous_staff_name', 'new_staff_name'],
+        'ticket.department_changed' => ['ticket_id', 'previous_department_id', 'new_department_id', 'previous_department_name', 'previous_department_code', 'new_department_name', 'new_department_code'],
+        'ticket.priority_changed' => ['ticket_id', 'previous_priority', 'new_priority'],
+        'ticket.classification_changed' => ['ticket_id', 'previous_category', 'new_category', 'previous_subcategory', 'new_subcategory'],
+        'ticket.department_transfer_completed' => ['ticket_id', 'transfer_id', 'previous_department_id', 'new_department_id', 'reason'],
+        'ticket.follow_up_created' => ['ticket_id', 'previous_ticket_id', 'follow_up_ticket_id', 'follow_up_is_unresolved'],
+        'ticket.resolution_report_submitted' => ['ticket_id', 'resolution_report_id', 'version_number', 'state', 'character_count'],
+        'ticket.resolution_report_revised' => ['ticket_id', 'resolution_report_id', 'version_number', 'state', 'character_count'],
+        'ticket.resolution_evidence_uploaded' => ['ticket_id', 'resolution_report_id', 'version_number', 'evidence_id', 'mime_type', 'file_extension', 'byte_size'],
+        'ticket.resolution_verification_decided' => ['ticket_id', 'resolution_verification_id', 'resolution_report_id', 'version_number', 'decision'],
     ];
 
     private const SAFE_USER_CHANGE_FIELDS = ['employee_id', 'name', 'username', 'email'];
+
     private const SAFE_DEPARTMENT_CHANGE_FIELDS = ['name', 'code', 'is_active'];
 
     public function recordsGovernanceAction(string $action): bool
@@ -250,6 +285,109 @@ class SystemHistoryWriter
         );
     }
 
+    public function recordTicketEvent(TicketEvent $event, ?User $actor): ?SystemHistoryEvent
+    {
+        if (! $event->exists || $event->getKey() === null) {
+            throw new InvalidArgumentException('Ticket history summaries require a persisted ticket event.');
+        }
+
+        $ticket = $event->ticket;
+        $expectedEventType = match ($ticket->intake_source) {
+            TicketIntakeSource::CustomerSubmitted => TicketEventType::CustomerSubmitted,
+            TicketIntakeSource::StaffEncoded => TicketEventType::StaffEncoded,
+        };
+        $expectedActorType = match ($expectedEventType) {
+            TicketEventType::CustomerSubmitted => TicketActorType::Customer,
+            TicketEventType::StaffEncoded => TicketActorType::Staff,
+        };
+
+        if ($event->event_type !== $expectedEventType
+            || $event->actor_type !== $expectedActorType
+            || ($actor !== null) !== ($expectedActorType === TicketActorType::Staff)
+            || ($actor !== null && (int) $event->actor_user_id !== (int) $actor->id)) {
+            throw new InvalidArgumentException('Ticket history summaries must retain their canonical event attribution.');
+        }
+
+        $eventType = match ($event->event_type) {
+            TicketEventType::CustomerSubmitted => 'ticket.customer_submitted',
+            TicketEventType::StaffEncoded => 'ticket.staff_encoded',
+        };
+
+        return $this->record(
+            eventType: $eventType,
+            actor: $actor,
+            details: [
+                'ticket_id' => (int) $ticket->id,
+                'category' => $ticket->category->value,
+                'priority' => $ticket->priority->value,
+                'intake_source' => $ticket->intake_source->value,
+            ],
+            department: $event->department,
+            source: $event,
+            deduplicationKey: 'ticket-event:'.$event->id,
+            systemActorSnapshot: $actor === null ? ['type' => 'system', 'label' => 'Customer'] : null,
+        );
+    }
+
+    public function recordTicketAccessLinkIssued(TicketAccessToken $accessToken, ?User $actor, string $action): ?SystemHistoryEvent
+    {
+        if (! $accessToken->exists || $accessToken->getKey() === null
+            || ! in_array($action, ['issued', 'replaced'], true)
+            || ($actor !== null && (int) $accessToken->issued_by_user_id !== (int) $actor->id)
+            || ($actor === null && $accessToken->issued_by_user_id !== null)) {
+            throw new InvalidArgumentException('Ticket access link audit attribution is invalid.');
+        }
+
+        return $this->record(
+            eventType: 'ticket.access_link_issued',
+            actor: $actor,
+            details: [
+                'ticket_id' => (int) $accessToken->ticket_id,
+                'access_link_action' => $action,
+            ],
+            department: $accessToken->ticket->selectedDepartment,
+            source: $accessToken,
+            deduplicationKey: 'ticket-access-link:'.$accessToken->id,
+            systemActorSnapshot: $actor === null ? ['type' => 'system', 'label' => 'Customer'] : null,
+        );
+    }
+
+    public function recordTicketActivityEvent(TicketEvent $event, ?User $actor, array $safeDetails): ?SystemHistoryEvent
+    {
+        if (! $event->exists || $event->getKey() === null
+            || (($event->actor_type === TicketActorType::Staff) !== ($actor !== null))
+            || ($actor !== null && (int) $event->actor_user_id !== (int) $actor->id)) {
+            throw new InvalidArgumentException('Ticket activity history must retain its canonical event attribution.');
+        }
+
+        $map = [
+            TicketEventType::StatusChanged->value => 'ticket.status_changed',
+            TicketEventType::TicketReopened->value => 'ticket.reopened',
+            TicketEventType::AssignmentChanged->value => 'ticket.assignment_changed',
+            TicketEventType::DepartmentChanged->value => 'ticket.department_changed',
+            TicketEventType::PriorityChanged->value => 'ticket.priority_changed',
+            TicketEventType::ClassificationChanged->value => 'ticket.classification_changed',
+            TicketEventType::DepartmentTransferCompleted->value => 'ticket.department_transfer_completed',
+            TicketEventType::FollowUpCreated->value => 'ticket.follow_up_created',
+            TicketEventType::ResolutionReportSubmitted->value => 'ticket.resolution_report_submitted',
+            TicketEventType::ResolutionReportRevised->value => 'ticket.resolution_report_revised',
+            TicketEventType::ResolutionEvidenceUploaded->value => 'ticket.resolution_evidence_uploaded',
+            TicketEventType::ResolutionVerificationDecided->value => 'ticket.resolution_verification_decided',
+        ];
+        $eventType = $map[$event->event_type->value] ?? throw new InvalidArgumentException('Unsupported ticket activity event.');
+        $details = ['ticket_id' => (int) $event->ticket_id, ...$safeDetails];
+
+        return $this->record(
+            eventType: $eventType,
+            actor: $actor,
+            details: $details,
+            department: $event->department,
+            source: $event,
+            deduplicationKey: 'ticket-event:'.$event->id,
+            systemActorSnapshot: $actor === null ? ['type' => 'system', 'label' => 'Customer'] : null,
+        );
+    }
+
     public function departmentChangeDetails(array $before, array $after): array
     {
         $safeBefore = array_intersect_key($before, array_flip(self::SAFE_DEPARTMENT_CHANGE_FIELDS));
@@ -283,12 +421,14 @@ class SystemHistoryWriter
                         throw new InvalidArgumentException('System history snapshots may contain safe scalar values only.');
                     }
                 }
+
                 continue;
             }
             if ($key === 'changed_fields') {
                 if (! is_array($value) || array_diff($value, $eventType === 'department.updated' ? self::SAFE_DEPARTMENT_CHANGE_FIELDS : self::SAFE_USER_CHANGE_FIELDS) !== []) {
                     throw new InvalidArgumentException('System history changed fields are invalid.');
                 }
+
                 continue;
             }
             if (! is_string($value) && ! is_bool($value) && ! is_int($value)) {
